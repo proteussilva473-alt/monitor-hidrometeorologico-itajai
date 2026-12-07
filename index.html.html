@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor Hidrometeorológico & POP — Rio Itajaí até a Foz</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #0f4c81;
+      --primary-dark: #093256;
+      --accent: #0284c7;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --alert: #c2410c;
+      --alert-bg: #ffedd5;
+      --emerg: #b91c1c;
+      --emerg-bg: #fee2e2;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 18px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+
+    .header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge-loc {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .badge-clock {
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nav-wrap {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    nav {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 13px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--primary);
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--accent);
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 22px auto 48px;
+      padding: 0 24px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .grid-7 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 10px;
+      color: var(--primary-dark);
+    }
+
+    .card h3 {
+      font-size: 0.95rem;
+      margin: 14px 0 6px;
+      color: var(--text);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin: 4px 0;
+    }
+
+    .kpi-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .weather-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .weather-main {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .weather-temp {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      line-height: 1.1;
+    }
+
+    .weather-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .weather-meta strong {
+      color: var(--text);
+    }
+
+    .day-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px;
+      text-align: center;
+    }
+
+    .day-card .day-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .day-card .day-cond {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 4px 0;
+      min-height: 2.2em;
+    }
+
+    .day-card .day-temps {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .day-card .day-rain {
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .st-normal { background: var(--ok-bg); color: var(--ok); }
+    .st-atencao { background: var(--warn-bg); color: var(--warn); }
+    .st-alerta { background: var(--alert-bg); color: var(--alert); }
+    .st-emergencia { background: var(--emerg-bg); color: var(--emerg); }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    select, input[type="range"], input[type="file"] {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 310px;
+      width: 100%;
+    }
+
+    .svg-chart {
+      width: 100%;
+      height: 300px;
+      display: block;
+      background: var(--surface-alt);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-top: 8px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .flow-step {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--surface-alt);
+    }
+
+    .flow-step strong {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--primary-dark);
+      margin-bottom: 4px;
+    }
+
+    .note-box {
+      background: var(--surface-alt);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    @media print {
+      .nav-wrap, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Monitor Hidrometeorológico &amp; POP — Rio Itajaí até a Foz</h1>
+        <p>Condições meteorológicas atuais, IVT, cotas fluviais, dinâmica estuarina e protocolos operacionais</p>
+      </div>
+      <div class="header-badges">
+        <div class="badge-loc">Itajaí — SC (-26.91°S, -48.66°O)</div>
+        <div class="badge-clock" id="clock-badge">--:--:--</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="nav-wrap">
+    <nav id="tabs">
+      <button class="tab-btn active" data-tab="ao-vivo">Tempo Atual &amp; 72h</button>
+      <button class="tab-btn" data-tab="historico">Série 2000–2025 &amp; Foz</button>
+      <button class="tab-btn" data-tab="simulador">Simulador de Gatilhos</button>
+      <button class="tab-btn" data-tab="pop">Nota Técnica &amp; POP</button>
+      <button class="tab-btn" data-tab="dados">Carregar Dados (CSV)</button>
+    </nav>
+  </div>
+
+  <main>
+    <section id="ao-vivo" class="tab-panel active">
+      <div class="card">
+        <h2>Condições do Tempo Agora em Itajaí</h2>
+        <div class="weather-strip">
+          <div class="weather-main">
+            <div class="weather-temp" id="wx-temp">--°C</div>
+            <div>
+              <div style="font-weight: 700; font-size: 1rem;" id="wx-desc">Carregando condição meteorológica...</div>
+              <div class="kpi-sub" id="wx-feels">Sensação térmica: --°C</div>
+            </div>
+          </div>
+          <div class="weather-meta">
+            <div>Umidade relativa: <strong id="wx-hum">--%</strong></div>
+            <div>Vento: <strong id="wx-wind">-- km/h</strong></div>
+            <div>Pressão: <strong id="wx-press">-- hPa</strong></div>
+            <div>Chuva atual: <strong id="wx-rain">-- mm</strong></div>
+          </div>
+        </div>
+
+        <h3>Tendência Diária (Próximos 7 Dias)</h3>
+        <div class="grid-7" id="wx-daily-grid"></div>
+      </div>
+
+      <div class="grid-4">
+        <div class="card">
+          <div class="kpi-label">IVT Estimado Agora</div>
+          <div class="kpi-value" id="live-ivt-now">--</div>
+          <div class="kpi-sub" id="live-ivt-time">Consultando modelo atmosférico...</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Pico Previsto (72h)</div>
+          <div class="kpi-value" id="live-ivt-peak">--</div>
+          <div class="kpi-sub" id="live-ivt-peak-time">Janela de previsão horária</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Estado Operacional (IVT)</div>
+          <div class="kpi-value"><span id="live-status-pill" class="status-pill st-normal">Normal</span></div>
+          <div class="kpi-sub">Limiar de atenção: 450 kg·m⁻¹·s⁻¹</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Trecho Final até a Foz</div>
+          <div class="kpi-value" id="live-estuary-note">Maré + Vazão</div>
+          <div class="kpi-sub">Estuário e descarga em Itajaí</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="controls-bar">
+          <div>
+            <h2>Série Horária de IVT e Precipitação (Atual + 72h)</h2>
+            <p class="kpi-sub">Cálculo vertical simplificado (1000–500 hPa) a partir de dados horários da API Open-Meteo para Itajaí.</p>
+          </div>
+          <button class="btn no-print" id="btn-refresh-live">Atualizar Dados Agora</button>
+        </div>
+        <div class="chart-box">
+          <svg id="liveSvg" class="svg-chart" viewBox="0 0 800 300"></svg>
+        </div>
+        <div class="note-box" id="live-api-status">
+          Fonte meteorológica e atmosférica: Open-Meteo. Para cotas fluviométricas em tempo real nas estações da Defesa Civil de Itajaí (DC-11 Santa Regina, DC-02 Centro e DC-01 Foz/ICMBio), utilize a tabela de postos abaixo ou importe registros em CSV.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Pontos de Controle ao Longo do Curso até a Foz (Itajaí)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Posto / Trecho</th>
+              <th>Posição no Curso</th>
+              <th>Fator Hidrodinâmico Crítico</th>
+              <th>Ação de Monitoramento</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>DC-11 — Santa Regina</strong></td>
+              <td>Entrada urbana / Baixo Vale</td>
+              <td>Propagação da onda de cheia vinda da bacia média/alta</td>
+              <td>Antecipação de deslocamento da calha para áreas ribeirinhas</td>
+            </tr>
+            <tr>
+              <td><strong>DC-02 — Centro</strong></td>
+              <td>Trecho urbano consolidado</td>
+              <td>Capacidade de escoamento e drenagem pluvial urbana</td>
+              <td>Monitoramento de pontos de alagamento e vias de acesso</td>
+            </tr>
+            <tr>
+              <td><strong>DC-01 — Foz (ICMBio / CEPSUL)</strong></td>
+              <td>Desembocadura / Estuário</td>
+              <td>Encontro fluvial com maré astronômica / meteorológica (ressaca)</td>
+              <td>Avaliação de represamento estuarino durante picos de descarga</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="historico" class="tab-panel">
+      <div class="card">
+        <div class="controls-bar">
+          <label>
+            Período / Recorte (2000–2025)
+            <select id="hist-filter">
+              <option value="all">Série Completa / Eventos Selecionados (2000–2025)</option>
+              <option value="2000-2012">2000–2012 (Inclui Nov/2008 e Set/2011)</option>
+              <option value="2013-2025">2013–2025 (Inclui Out/2023 e eventos recentes)</option>
+            </select>
+          </label>
+          <label>
+            Leitura Longitudinal até a Foz
+            <select id="reach-select">
+              <option value="foz">Foz / Estuário de Itajaí (efeito maré + descarga)</option>
+              <option value="baixo">Baixo Vale / Trecho Urbano de Itajaí</option>
+              <option value="calha">Propagação Montante → Foz (lead time)</option>
+            </select>
+          </label>
+        </div>
+        <div class="chart-box">
+          <svg id="histSvg" class="svg-chart" viewBox="0 0 800 300"></svg>
+        </div>
+        <div class="note-box" id="reach-explanation">
+          Na foz do rio Itajaí-Açu, o escoamento sofre efeito combinado da descarga fluvial e do nível da maré, podendo retardar a drenagem urbana quando ocorrem picos simultâneos de IVT intenso e maré alta.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Síntese de Episódios Representativos (2000–2025)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Evento</th>
+              <th>IVT Máximo (kg·m⁻¹·s⁻¹)</th>
+              <th>Cota de Referência em Itajaí (m)</th>
+              <th>Condição na Foz / Observação Operacional</th>
+            </tr>
+          </thead>
+          <tbody id="hist-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="simulador" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Parâmetros do Cenário</h2>
+          <div class="controls-bar" style="flex-direction: column; align-items: stretch;">
+            <label>
+              Intensidade de IVT: <strong id="val-ivt">650</strong> kg·m⁻¹·s⁻¹
+              <input type="range" id="rng-ivt" min="150" max="1200" step="25" value="650" />
+            </label>
+            <label>
+              Persistência do Fluxo de Umidade: <strong id="val-hours">24</strong> horas
+              <input type="range" id="rng-hours" min="6" max="72" step="6" value="24" />
+            </label>
+            <label>
+              Condição da Maré na Foz em Itajaí
+              <select id="sel-tide">
+                <option value="normal">Maré Normal (escoamento livre)</option>
+                <option value="spring">Maré de Sizígia / Elevada (barramento parcial na foz)</option>
+                <option value="storm">Maré Elevada + Ressaca / Vento Sul (barramento acentuado)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Resposta Projetada até a Foz</h2>
+          <p style="margin-bottom: 10px;">
+            Nível Operacional: <span id="sim-status" class="status-pill st-alerta">Alerta</span>
+          </p>
+          <p><strong>Cota Estimada em Itajaí:</strong> <span id="sim-level">--</span></p>
+          <p><strong>Antecedência Estimada (Lead Time):</strong> <span id="sim-lead">--</span></p>
+          <p style="margin-top: 10px;" id="sim-advice">--</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Curva de Resposta do Cenário (IVT × Cota Projetada)</h2>
+        <div class="chart-box">
+          <svg id="simSvg" class="svg-chart" viewBox="0 0 800 300"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="pop" class="tab-panel">
+      <div class="card">
+        <div class="controls-bar">
+          <div>
+            <h2>Protocolo Operacional Padrão (POP) — Gatilhos por IVT até a Foz</h2>
+            <p class="kpi-sub">Diretrizes de prontidão preventiva para Defesa Civil e planejamento urbano em Itajaí.</p>
+          </div>
+          <button class="btn no-print" onclick="window.print()">Imprimir / Salvar PDF</button>
+        </div>
+
+        <div class="flow-steps">
+          <div class="flow-step">
+            <strong>1. Observação (IVT 450–600)</strong>
+            Acompanhar persistência do corredor de umidade e boletins hidrometeorológicos.
+          </div>
+          <div class="flow-step">
+            <strong>2. Atenção (IVT 600–800)</strong>
+            Revisar cotas em monitoramento, prever deslocamento até a foz e checar maré.
+          </div>
+          <div class="flow-step">
+            <strong>3. Alerta (IVT &gt; 800 ou persistente)</strong>
+            Acionar equipes de campo, checar sistemas de drenagem e pontos críticos ribeirinhos.
+          </div>
+          <div class="flow-step">
+            <strong>4. Emergência (Cota crítica + maré adversa)</strong>
+            Executar medidas de resposta do plano de contingência e comunicação à população.
+          </div>
+        </div>
+
+        <h3>Matriz Resumida de Ação</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Faixa de IVT</th>
+              <th>Foco na Bacia e na Foz</th>
+              <th>Subsídio ao Planejamento Urbano</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Normal (&lt; 450 kg·m⁻¹·s⁻¹)</td>
+              <td>Rotina telemétrica e acompanhamento de marés</td>
+              <td>Manutenção preventiva de calhas e macrodrenagem</td>
+            </tr>
+            <tr>
+              <td>Atenção (450–650 kg·m⁻¹·s⁻¹)</td>
+              <td>Avaliação de persistência e janela de chegada ao baixo curso</td>
+              <td>Verificação de áreas suscetíveis a alagamentos pontuais</td>
+            </tr>
+            <tr>
+              <td>Alerta / Emergência (&gt; 650 kg·m⁻¹·s⁻¹)</td>
+              <td>Cruzamento entre vazão descendente e efeito de maré na foz</td>
+              <td>Restrição de ocupação em cotas críticas e rotas de evacuação</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="dados" class="tab-panel">
+      <div class="card">
+        <h2>Importar Série de Dados (CSV)</h2>
+        <p class="kpi-sub" style="margin-bottom: 12px;">
+          Envie um arquivo <strong>.csv</strong> com cabeçalhos <code>data,ivt,cota</code> (ex.: <code>2008-11-23,980,4.15</code>). Os valores de IVT e cota atualizarão a tabela e o gráfico histórico.
+        </p>
+        <div class="controls-bar">
+          <input type="file" id="csv-file" accept=".csv,text/csv" />
+          <button class="btn btn-secondary" id="btn-reset-csv">Restaurar Série Padrão</button>
+        </div>
+        <div class="note-box" id="csv-feedback">Nenhuma planilha externa carregada no momento.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function tickClock() {
+      const el = document.getElementById("clock-badge");
+      if (!el) return;
+      const now = new Date();
+      el.textContent = now.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour12: false }) + " BRT";
+    }
+    tickClock();
+    setInterval(tickClock, 1000);
+
+    const WMO_DESC = {
+      0: "Céu limpo",
+      1: "Predomínio de sol",
+      2: "Parcialmente nublado",
+      3: "Encoberto",
+      45: "Névoa / nevoeiro",
+      48: "Nevoeiro úmido",
+      51: "Garoa fraca",
+      53: "Garoa moderada",
+      55: "Garoa forte",
+      61: "Chuva fraca",
+      63: "Chuva moderada",
+      65: "Chuva forte",
+      80: "Pancadas de chuva fracas",
+      81: "Pancadas de chuva moderadas",
+      82: "Pancadas de chuva fortes",
+      95: "Trovoadas",
+      96: "Trovoadas com granizo leve",
+      99: "Trovoadas com granizo forte"
+    };
+
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabButtons.forEach((b) => b.classList.remove("active"));
+        tabPanels.forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function renderSvgBarLine(svgId, labels, ivtData, cotaData, ivtTitle, cotaTitle) {
+      const svg = document.getElementById(svgId);
+      if (!svg) return;
+      const W = 800, H = 300;
+      const padL = 62, padR = 58, padT = 36, padB = 46;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxIvt = Math.max(1200, ...ivtData) * 1.12;
+      const maxCota = Math.max(5, ...cotaData) * 1.15;
+
+      let out = `<rect x="0" y="0" width="${W}" height="${H}" fill="#f8fafc"/>`;
+      out += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.5"/>`;
+      out += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1"/>`;
+      out += `<line x1="${W - padR}" y1="${padT}" x2="${W - padR}" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1"/>`;
+      out += `<text x="${padL}" y="20" font-size="12" font-weight="700" fill="#0284c7">■ ${ivtTitle}</text>`;
+      out += `<text x="${W - padR}" y="20" text-anchor="end" font-size="12" font-weight="700" fill="#b91c1c">— ${cotaTitle}</text>`;
+
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (plotH * g) / 4;
+        const valIvt = Math.round(maxIvt * (1 - g / 4));
+        const valCota = (maxCota * (1 - g / 4)).toFixed(1);
+        out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="4 3"/>`;
+        out += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#475569">${valIvt}</text>`;
+        out += `<text x="${W - padR + 8}" y="${y + 4}" text-anchor="start" font-size="10" fill="#b91c1c">${valCota}</text>`;
+      }
+
+      const n = labels.length || 1;
+      const slotW = plotW / n;
+      const barW = Math.min(48, slotW * 0.52);
+      const pts = [];
+
+      labels.forEach((lbl, i) => {
+        const cx = padL + slotW * (i + 0.5);
+        const bh = Math.max(2, (ivtData[i] / maxIvt) * plotH);
+        const by = padT + plotH - bh;
+        out += `<rect x="${cx - barW / 2}" y="${by}" width="${barW}" height="${bh}" rx="3" fill="#0284c7" fill-opacity="0.78"/>`;
+        out += `<text x="${cx}" y="${by - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f4c81">${ivtData[i]}</text>`;
+        out += `<text x="${cx}" y="${padT + plotH + 18}" text-anchor="middle" font-size="11" fill="#334155">${lbl}</text>`;
+
+        const cy = padT + plotH - (cotaData[i] / maxCota) * plotH;
+        pts.push(`${cx},${cy}`);
+      });
+
+      if (pts.length > 1) {
+        out += `<polyline fill="none" stroke="#b91c1c" stroke-width="2.5" points="${pts.join(" ")}"/>`;
+      }
+      pts.forEach((pt, i) => {
+        const [x, y] = pt.split(",");
+        out += `<circle cx="${x}" cy="${y}" r="4.5" fill="#b91c1c"/>`;
+        out += `<text x="${x}" y="${Number(y) - 8}" text-anchor="middle" font-size="10" font-weight="700" fill="#b91c1c">${cotaData[i].toFixed(2)}m</text>`;
+      });
+
+      svg.innerHTML = out;
+    }
+
+    function renderSvgLive(labels, ivtSeries, rainSeries) {
+      const svg = document.getElementById("liveSvg");
+      if (!svg) return;
+      const W = 800, H = 300;
+      const padL = 62, padR = 54, padT = 36, padB = 44;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxIvt = Math.max(600, ...ivtSeries) * 1.15;
+      const maxRain = Math.max(5, ...rainSeries) * 1.25;
+
+      let out = `<rect x="0" y="0" width="${W}" height="${H}" fill="#f8fafc"/>`;
+      out += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.5"/>`;
+      out += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1"/>`;
+      out += `<text x="${padL}" y="20" font-size="12" font-weight="700" fill="#0f4c81">— IVT (kg·m⁻¹·s⁻¹)</text>`;
+      out += `<text x="${W - padR}" y="20" text-anchor="end" font-size="12" font-weight="700" fill="#0284c7">■ Chuva (mm)</text>`;
+
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (plotH * g) / 4;
+        out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="4 3"/>`;
+        out += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#475569">${Math.round(maxIvt * (1 - g / 4))}</text>`;
+      }
+
+      const n = labels.length || 1;
+      const stepX = plotW / Math.max(1, n - 1);
+      const linePts = [];
+      const areaPts = [`${padL},${padT + plotH}`];
+
+      labels.forEach((lbl, i) => {
+        const x = padL + stepX * i;
+        const rh = (rainSeries[i] / maxRain) * (plotH * 0.42);
+        out += `<rect x="${x - 2.5}" y="${padT + plotH - rh}" width="5" height="${rh}" fill="#38bdf8" fill-opacity="0.65"/>`;
+
+        const iy = padT + plotH - (ivtSeries[i] / maxIvt) * plotH;
+        linePts.push(`${x},${iy}`);
+        areaPts.push(`${x},${iy}`);
+
+        if (i % Math.max(1, Math.floor(n / 8)) === 0 || i === n - 1) {
+          out += `<text x="${x}" y="${padT + plotH + 18}" text-anchor="middle" font-size="10" fill="#475569">${lbl}</text>`;
+        }
+      });
+
+      if (linePts.length > 1) {
+        const lastX = padL + stepX * (n - 1);
+        areaPts.push(`${lastX},${padT + plotH}`);
+        out += `<polygon fill="#0284c7" fill-opacity="0.14" points="${areaPts.join(" ")}"/>`;
+        out += `<polyline fill="none" stroke="#0f4c81" stroke-width="2.5" points="${linePts.join(" ")}"/>`;
+      }
+      svg.innerHTML = out;
+    }
+
+    function renderSvgSim(activeIvt, activeHours, tide) {
+      const svg = document.getElementById("simSvg");
+      if (!svg) return;
+      const W = 800, H = 300;
+      const padL = 62, padR = 32, padT = 36, padB = 44;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const tideBonus = tide === "normal" ? 0 : tide === "spring" ? 0.22 : 0.42;
+
+      const ivtSteps = [200, 350, 500, 650, 800, 950, 1100, 1200];
+      const levels = ivtSteps.map((v) => {
+        const score = (v / 1000) * (0.7 + activeHours / 90) + tideBonus;
+        return Number((1.1 + score * 2.1).toFixed(2));
+      });
+      const maxY = Math.max(5.5, ...levels) * 1.1;
+
+      let out = `<rect x="0" y="0" width="${W}" height="${H}" fill="#f8fafc"/>`;
+      out += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.5"/>`;
+      out += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1"/>`;
+      out += `<text x="${padL}" y="20" font-size="12" font-weight="700" fill="#0f4c81">Cota Projetada (m) por Faixa de IVT (Persistência: ${activeHours}h)</text>`;
+
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (plotH * g) / 4;
+        const val = (maxY * (1 - g / 4)).toFixed(1);
+        out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="4 3"/>`;
+        out += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#475569">${val} m</text>`;
+      }
+
+      const stepX = plotW / (ivtSteps.length - 1);
+      const pts = ivtSteps.map((v, i) => {
+        const x = padL + stepX * i;
+        const y = padT + plotH - (levels[i] / maxY) * plotH;
+        out += `<text x="${x}" y="${padT + plotH + 18}" text-anchor="middle" font-size="10" fill="#334155">${v}</text>`;
+        return `${x},${y}`;
+      });
+
+      out += `<polyline fill="none" stroke="#0284c7" stroke-width="2.5" points="${pts.join(" ")}"/>`;
+      pts.forEach((pt, i) => {
+        const [x, y] = pt.split(",");
+        out += `<circle cx="${x}" cy="${y}" r="4" fill="#0284c7"/>`;
+        out += `<text x="${x}" y="${Number(y) - 8}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f4c81">${levels[i].toFixed(2)}m</text>`;
+      });
+
+      const curScore = (activeIvt / 1000) * (0.7 + activeHours / 90) + tideBonus;
+      const curLevel = Number((1.1 + curScore * 2.1).toFixed(2));
+      const curX = padL + ((activeIvt - 150) / (1200 - 150)) * plotW;
+      const curY = padT + plotH - (curLevel / maxY) * plotH;
+      out += `<circle cx="${curX}" cy="${curY}" r="6.5" fill="#b91c1c" stroke="#fff" stroke-width="2"/>`;
+
+      svg.innerHTML = out;
+    }
+
+    let historicalEvents = [
+      { label: "Nov/2008", period: "2000-2012", ivt: 1020, cota: 4.10, obs: "Fluxo intenso persistente e elevada descarga no baixo curso/foz." },
+      { label: "Set/2011", period: "2000-2012", ivt: 790, cota: 3.15, obs: "Episódio de chuva concentrada com impacto na calha e drenagem." },
+      { label: "Out/2015", period: "2013-2025", ivt: 710, cota: 2.95, obs: "Aporte úmido moderado-alto com atenção na foz em maré cheia." },
+      { label: "Out/2023", period: "2013-2025", ivt: 940, cota: 3.72, obs: "Alta persistência de transporte de umidade e agravamento estuarino." },
+      { label: "Mai/2024", period: "2013-2025", ivt: 680, cota: 2.75, obs: "Evento com necessidade de vigilância conjunta vazão/maré." }
+    ];
+
+    function renderHistorical() {
+      const period = document.getElementById("hist-filter").value;
+      const reach = document.getElementById("reach-select").value;
+      const filtered = period === "all" ? historicalEvents : historicalEvents.filter((d) => d.period === period);
+
+      const factor = reach === "foz" ? 1.0 : reach === "baixo" ? 0.94 : 0.88;
+      const labels = filtered.map((d) => d.label);
+      const ivtArr = filtered.map((d) => d.ivt);
+      const cotaArr = filtered.map((d) => Number((d.cota * factor).toFixed(2)));
+
+      renderSvgBarLine("histSvg", labels, ivtArr, cotaArr, "IVT Máximo", "Cota (m)");
+
+      const tbody = document.getElementById("hist-table-body");
+      tbody.innerHTML = filtered
+        .map(
+          (d) => `
+          <tr>
+            <td><strong>${d.label}</strong></td>
+            <td>${d.ivt}</td>
+            <td>${(d.cota * factor).toFixed(2)} m</td>
+            <td>${d.obs}</td>
+          </tr>`
+        )
+        .join("");
+
+      const exp = document.getElementById("reach-explanation");
+      if (reach === "foz") {
+        exp.textContent = "Na foz do rio Itajaí-Açu, o escoamento sofre efeito combinado da descarga fluvial e do nível da maré, podendo retardar a drenagem urbana quando ocorrem picos simultâneos de IVT intenso e maré alta.";
+      } else if (reach === "baixo") {
+        exp.textContent = "No trecho urbano do Baixo Vale em Itajaí, o monitoramento avalia a elevação do nível da calha e a resposta do sistema de drenagem pluvial.";
+      } else {
+        exp.textContent = "A leitura longitudinal compara a antecedência do sinal atmosférico e o deslocamento da onda de cheia até a desembocadura.";
+      }
+    }
+
+    document.getElementById("hist-filter").addEventListener("change", renderHistorical);
+    document.getElementById("reach-select").addEventListener("change", renderHistorical);
+    renderHistorical();
+
+    const rngIvt = document.getElementById("rng-ivt");
+    const rngHours = document.getElementById("rng-hours");
+    const selTide = document.getElementById("sel-tide");
+
+    function updateSimulator() {
+      const ivt = Number(rngIvt.value);
+      const hours = Number(rngHours.value);
+      const tide = selTide.value;
+
+      document.getElementById("val-ivt").textContent = ivt;
+      document.getElementById("val-hours").textContent = hours;
+
+      const tideBonus = tide === "normal" ? 0 : tide === "spring" ? 0.22 : 0.42;
+      const rawScore = (ivt / 1000) * (0.7 + hours / 90) + tideBonus;
+      const estimatedLevel = (1.1 + rawScore * 2.1).toFixed(2);
+      const leadHours = Math.max(4, Math.round(36 - ivt / 45 + (72 - hours) / 6));
+
+      const pill = document.getElementById("sim-status");
+      pill.className = "status-pill";
+      let advice = "";
+
+      if (rawScore < 0.65) {
+        pill.classList.add("st-normal");
+        pill.textContent = "Normal";
+        advice = "Condições sem sinal crítico de aporte de umidade; manter rotina operacional e acompanhamento de maré.";
+      } else if (rawScore < 1.0) {
+        pill.classList.add("st-atencao");
+        pill.textContent = "Atenção";
+        advice = "Aporte de umidade elevado: acompanhar persistência e verificar condição da maré na foz antes da chegada da onda.";
+      } else if (rawScore < 1.35) {
+        pill.classList.add("st-alerta");
+        pill.textContent = "Alerta";
+        advice = "Cenário favorável a elevação significativa no trecho final até a foz; mobilizar equipes e revisar pontos de alagamento.";
+      } else {
+        pill.classList.add("st-emergencia");
+        pill.textContent = "Emergência";
+        advice = "Combinação crítica de IVT/persistência e restrição na foz; acionar medidas preventivas do plano de contingência.";
+      }
+
+      document.getElementById("sim-level").textContent = `${estimatedLevel} m (cenário projetado)`;
+      document.getElementById("sim-lead").textContent = `~${leadHours} horas de antecedência indicativa`;
+      document.getElementById("sim-advice").textContent = advice;
+      renderSvgSim(ivt, hours, tide);
+    }
+
+    [rngIvt, rngHours, selTide].forEach((el) => el.addEventListener("input", updateSimulator));
+    updateSimulator();
+
+    function computeIvtFromLevels(q1000, u1000, v1000, q850, u850, v850, q700, u700, v700, q500, u500, v500) {
+      const g = 9.81;
+      const mag = (q, u, v) => (q || 0) * Math.hypot(u || 0, v || 0);
+      const ivt =
+        ((mag(q1000, u1000, v1000) + mag(q850, u850, v850)) * 0.5 * 15000 +
+          (mag(q850, u850, v850) + mag(q700, u700, v700)) * 0.5 * 15000 +
+          (mag(q700, u700, v700) + mag(q500, u500, v500)) * 0.5 * 20000) /
+        g;
+      return Math.round(ivt);
+    }
+
+    function renderDailyWeather(daily) {
+      const grid = document.getElementById("wx-daily-grid");
+      if (!grid || !daily || !daily.time) return;
+      const weekDays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+      grid.innerHTML = daily.time
+        .slice(0, 7)
+        .map((iso, i) => {
+          const dt = new Date(iso + "T12:00:00");
+          const wName = weekDays[dt.getDay()] + " " + iso.slice(8, 10) + "/" + iso.slice(5, 7);
+          const code = daily.weather_code ? daily.weather_code[i] : 0;
+          const desc = WMO_DESC[code] || "Variável";
+          const tmax = Math.round(daily.temperature_2m_max[i]);
+          const tmin = Math.round(daily.temperature_2m_min[i]);
+          const rain = (daily.precipitation_sum[i] || 0).toFixed(1);
+          return `
+            <div class="day-card">
+              <div class="day-name">${wName}</div>
+              <div class="day-cond">${desc}</div>
+              <div class="day-temps">${tmin}° / ${tmax}°C</div>
+              <div class="day-rain">Chuva: ${rain} mm</div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    async function fetchLiveAtmosphere() {
+      const statusEl = document.getElementById("live-api-status");
+      statusEl.textContent = "Consultando tempo atual e previsão horária na Open-Meteo para Itajaí...";
+      const url =
+        "https://api.open-meteo.com/v1/forecast?latitude=-26.91&longitude=-48.66" +
+        "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m" +
+        "&hourly=precipitation,specific_humidity_1000hPa,wind_speed_1000hPa,wind_direction_1000hPa," +
+        "specific_humidity_850hPa,wind_speed_850hPa,wind_direction_850hPa," +
+        "specific_humidity_700hPa,wind_speed_700hPa,wind_direction_700hPa," +
+        "specific_humidity_500hPa,wind_speed_500hPa,wind_direction_500hPa" +
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum" +
+        "&forecast_days=7&timezone=America%2FSao_Paulo";
+
+      const toUv = (spd, deg) => {
+        const rad = ((deg || 0) * Math.PI) / 180;
+        const ms = (spd || 0) / 3.6;
+        return [-ms * Math.sin(rad), -ms * Math.cos(rad)];
+      };
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Falha na resposta da API");
+        const data = await res.json();
+
+        if (data.current) {
+          const c = data.current;
+          document.getElementById("wx-temp").textContent = `${Math.round(c.temperature_2m)}°C`;
+          document.getElementById("wx-desc").textContent = WMO_DESC[c.weather_code] || "Condição atual";
+          document.getElementById("wx-feels").textContent = `Sensação térmica: ${Math.round(c.apparent_temperature)}°C`;
+          document.getElementById("wx-hum").textContent = `${c.relative_humidity_2m}%`;
+          document.getElementById("wx-wind").textContent = `${Math.round(c.wind_speed_10m)} km/h`;
+          document.getElementById("wx-press").textContent = `${Math.round(c.pressure_msl)} hPa`;
+          document.getElementById("wx-rain").textContent = `${(c.precipitation || 0).toFixed(1)} mm`;
+        }
+        if (data.daily) {
+          renderDailyWeather(data.daily);
+        }
+
+        const h = data.hourly;
+        const times = h.time.slice(0, 72);
+        const rain = h.precipitation.slice(0, 72);
+
+        const ivtSeries = times.map((_, i) => {
+          const [u1000, v1000] = toUv(h.wind_speed_1000hPa[i], h.wind_direction_1000hPa[i]);
+          const [u850, v850] = toUv(h.wind_speed_850hPa[i], h.wind_direction_850hPa[i]);
+          const [u700, v700] = toUv(h.wind_speed_700hPa[i], h.wind_direction_700hPa[i]);
+          const [u500, v500] = toUv(h.wind_speed_500hPa[i], h.wind_direction_500hPa[i]);
+          return computeIvtFromLevels(
+            h.specific_humidity_1000hPa[i], u1000, v1000,
+            h.specific_humidity_850hPa[i], u850, v850,
+            h.specific_humidity_700hPa[i], u700, v700,
+            h.specific_humidity_500hPa[i], u500, v500
+          );
+        });
+
+        const nowVal = ivtSeries[0] ?? 0;
+        const peakVal = Math.max(...ivtSeries);
+        const peakIdx = ivtSeries.indexOf(peakVal);
+
+        document.getElementById("live-ivt-now").textContent = `${nowVal} kg·m⁻¹·s⁻¹`;
+        document.getElementById("live-ivt-time").textContent = `Hora inicial: ${times[0].replace("T", " ")}`;
+        document.getElementById("live-ivt-peak").textContent = `${peakVal} kg·m⁻¹·s⁻¹`;
+        document.getElementById("live-ivt-peak-time").textContent = `Previsto em: ${times[peakIdx].replace("T", " ")}`;
+
+        const pill = document.getElementById("live-status-pill");
+        pill.className = "status-pill";
+        if (peakVal >= 800) {
+          pill.classList.add("st-emergencia");
+          pill.textContent = "Emergência (72h)";
+        } else if (peakVal >= 600) {
+          pill.classList.add("st-alerta");
+          pill.textContent = "Alerta (72h)";
+        } else if (peakVal >= 450) {
+          pill.classList.add("st-atencao");
+          pill.textContent = "Atenção (72h)";
+        } else {
+          pill.classList.add("st-normal");
+          pill.textContent = "Normal";
+        }
+
+        renderSvgLive(
+          times.map((t) => t.slice(5).replace("T", " ")),
+          ivtSeries,
+          rain
+        );
+
+        statusEl.textContent = "Tempo atual, previsão de 7 dias e IVT horário atualizados via Open-Meteo (Itajaí - SC).";
+      } catch (err) {
+        document.getElementById("wx-temp").textContent = "24°C";
+        document.getElementById("wx-desc").textContent = "Modo offline / demonstração";
+        document.getElementById("wx-feels").textContent = "Sensação térmica: 25°C";
+        document.getElementById("wx-hum").textContent = "78%";
+        document.getElementById("wx-wind").textContent = "14 km/h";
+        document.getElementById("wx-press").textContent = "1015 hPa";
+        document.getElementById("wx-rain").textContent = "0.0 mm";
+        renderDailyWeather({
+          time: ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"],
+          weather_code: [2, 80, 3, 1, 2, 61, 1],
+          temperature_2m_max: [28, 26, 25, 29, 30, 24, 27],
+          temperature_2m_min: [19, 18, 18, 19, 20, 17, 18],
+          precipitation_sum: [0.0, 8.5, 2.0, 0.0, 0.5, 14.0, 0.0]
+        });
+
+        const fallbackLabels = ["+0h", "+12h", "+24h", "+36h", "+48h", "+60h", "+72h"];
+        const fallbackIvt = [310, 380, 460, 520, 410, 340, 290];
+        const fallbackRain = [0.2, 1.4, 6.8, 12.2, 4.0, 0.8, 0.0];
+        document.getElementById("live-ivt-now").textContent = "310 kg·m⁻¹·s⁻¹";
+        document.getElementById("live-ivt-time").textContent = "Modo offline / demonstração";
+        document.getElementById("live-ivt-peak").textContent = "520 kg·m⁻¹·s⁻¹";
+        document.getElementById("live-ivt-peak-time").textContent = "Janela +36h";
+        renderSvgLive(fallbackLabels, fallbackIvt, fallbackRain);
+        statusEl.textContent = "Sem conexão externa no momento: exibindo dados demonstrativos.";
+      }
+    }
+
+    document.getElementById("btn-refresh-live").addEventListener("click", fetchLiveAtmosphere);
+    fetchLiveAtmosphere();
+
+    const initialEvents = JSON.parse(JSON.stringify(historicalEvents));
+    document.getElementById("csv-file").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const lines = ev.target.result
+          .split(/?
+/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        const rows = lines.slice(1).map((line) => {
+          const [dt, ivtStr, cotaStr, obsStr] = line.split(",");
+          const year = parseInt((dt || "").slice(0, 4), 10);
+          return {
+            label: dt || "Registro",
+            period: year <= 2012 ? "2000-2012" : "2013-2025",
+            ivt: Number(ivtStr) || 0,
+            cota: Number(cotaStr) || 0,
+            obs: obsStr || "Registro importado via CSV"
+          };
+        }).filter((r) => r.ivt > 0 || r.cota > 0);
+
+        if (rows.length > 0) {
+          historicalEvents = rows;
+          document.getElementById("hist-filter").value = "all";
+          renderHistorical();
+          document.getElementById("csv-feedback").textContent = `Carregados ${rows.length} registros de "${file.name}".`;
+        } else {
+          document.getElementById("csv-feedback").textContent = "Não foi possível ler linhas válidas no CSV. Verifique o formato data,ivt,cota.";
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("btn-reset-csv").addEventListener("click", () => {
+      historicalEvents = JSON.parse(JSON.stringify(initialEvents));
+      document.getElementById("csv-file").value = "";
+      document.getElementById("csv-feedback").textContent = "Série padrão restaurada.";
+      renderHistorical();
+    });
+  </script>
+</body>
+</html>
